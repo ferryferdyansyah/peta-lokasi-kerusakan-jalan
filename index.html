@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Road Infrastructure Damage Assessment - Terban District</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          Roboto, sans-serif;
+        background: #f8fafc;
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* Main container */
+      #map-container {
+        position: relative;
+        height: 100vh;
+        width: 100%;
+      }
+
+      #map {
+        height: 100vh;
+        width: 100%;
+        position: relative;
+      }
+
+      /* Professional header */
+      #map-title {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+        border: 1px solid #e2e8f0;
+        padding: 16px 32px;
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        z-index: 1000;
+        text-align: center;
+        font-size: 24px;
+        font-weight: 700;
+        font-family: "Source Sans Pro", sans-serif;
+        color: #1e293b;
+        letter-spacing: -0.025em;
+      }
+
+      /* Control panels */
+      .control-panel {
+        position: absolute;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 20px;
+        color: #334155;
+        font-family: "Inter", sans-serif;
+        z-index: 1000;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        backdrop-filter: blur(8px);
+      }
+
+      /* Stats panel */
+      #stats-panel {
+        top: 300px;
+        right: 20px;
+        width: 280px;
+      }
+
+      .panel-header {
+        font-size: 16px;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 16px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .stat-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .stat-item:last-child {
+        border-bottom: none;
+      }
+
+      .stat-label {
+        color: #64748b;
+      }
+
+      .stat-value {
+        font-weight: 700;
+        color: #dc2626;
+        background: #fef2f2;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+
+      /* Filter panel */
+      #filter-panel {
+        top: 70px;
+        right: 20px;
+        width: 260px;
+      }
+
+      .filter-item {
+        margin: 12px 0;
+        display: flex;
+        align-items: center;
+      }
+
+      .filter-checkbox {
+        margin-right: 12px;
+        width: 18px;
+        height: 18px;
+        accent-color: #3b82f6;
+        cursor: pointer;
+      }
+
+      .filter-label {
+        font-size: 14px;
+        font-weight: 500;
+        color: #475569;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .damage-indicator {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+      }
+
+      /* Legend enhancement */
+      .legend {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 20px;
+        color: #334155;
+        font-family: "Inter", sans-serif;
+        z-index: 1000;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        min-width: 280px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        margin: 12px 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: #475569;
+      }
+
+      .legend-color {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        margin-right: 12px;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        flex-shrink: 0;
+      }
+
+      /* Loading screen */
+      #loading-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 10000;
+        color: #475569;
+        font-family: "Inter", sans-serif;
+      }
+
+      .loading-spinner {
+        width: 48px;
+        height: 48px;
+        border: 3px solid #f1f5f9;
+        border-top: 3px solid #3b82f6;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 24px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-text {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 8px;
+      }
+
+      .loading-subtext {
+        font-size: 14px;
+        color: #64748b;
+      }
+
+      /* Popup enhancements */
+      .leaflet-popup-content-wrapper {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+      }
+
+      .leaflet-popup-content {
+        color: #334155 !important;
+        font-family: "Inter", sans-serif !important;
+        margin: 16px !important;
+        line-height: 1.5;
+      }
+
+      .popup-title {
+        font-family: "Source Sans Pro", sans-serif;
+        color: #0f172a;
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .popup-image {
+        width: 100%;
+        border-radius: 8px;
+        margin: 12px 0;
+        border: 1px solid #e2e8f0;
+      }
+
+      .popup-info {
+        font-size: 13px;
+        margin: 8px 0;
+        font-weight: 500;
+        color: #475569;
+      }
+
+      .popup-info strong {
+        color: #1e293b;
+      }
+
+      .damage-type {
+        color: #dc2626;
+        font-weight: 600;
+        background: #fef2f2;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+
+      /* Clean up controls */
+      .leaflet-control-attribution {
+        display: none !important;
+      }
+
+      .leaflet-control-scale {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+        padding: 8px 12px !important;
+        font-family: "Inter", sans-serif !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        color: #475569 !important;
+      }
+
+      .leaflet-control-scale-line {
+        border: 2px solid #3b82f6 !important;
+        border-top: none !important;
+        color: #3b82f6 !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+        padding: 2px 5px 1px !important;
+        white-space: nowrap;
+        background: transparent !important;
+      }
+
+      .leaflet-control-layers {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+        padding: 8px !important;
+        font-family: "Inter", sans-serif !important;
+        color: #475569 !important;
+      }
+
+      .leaflet-control-layers-toggle {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+        width: 50px !important;
+        height: 50px !important;
+
+        background-image: url("https://static.thenounproject.com/png/390336-200.png") !important;
+        background-size: 60% 60% !important; /* biar nggak mepet */
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+      }
+
+      .leaflet-control-layers-toggle:hover {
+        background: #f8fafc !important;
+      }
+
+      .leaflet-control-layers label {
+        font-size: 14px !important;
+        font-weight: 500 !important;
+        color: #475569 !important;
+        margin: 4px 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        cursor: pointer !important;
+      }
+
+      .leaflet-control-layers input[type="radio"] {
+        margin-right: 8px !important;
+        accent-color: #3b82f6 !important;
+      }
+
+      .leaflet-control-zoom {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+        overflow: hidden !important;
+        background: #ffffff !important;
+      }
+
+      .leaflet-control-zoom a {
+        background: #ffffff !important;
+        color: #475569 !important;
+        border: none !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+        font-size: 20px !important;
+        font-weight: 600 !important;
+        line-height: 40px !important;
+        text-align: center !important;
+        width: 40px !important;
+        height: 40px !important;
+        text-decoration: none !important;
+        transition: all 0.2s ease !important;
+      }
+
+      .leaflet-control-zoom a:last-child {
+        border-bottom: none !important;
+      }
+
+      .leaflet-control-zoom a:hover {
+        background: #f8fafc !important;
+        color: #1e293b !important;
+        transform: scale(1.05) !important;
+      }
+
+      .leaflet-control-zoom a:active {
+        background: #e2e8f0 !important;
+        transform: scale(0.95) !important;
+      }
+
+      /* North Arrow Control */
+      .north-arrow {
+        position: absolute;
+        top: 230px;
+        left: 10px;
+        width: 60px;
+        height: 80px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 10px;
+        font-family: "Inter", sans-serif;
+      }
+
+      .north-arrow-icon {
+        width: 24px;
+        height: 24px;
+        margin-bottom: 5px;
+        transform: rotate(0deg);
+        transition: transform 0.3s ease;
+      }
+
+      .north-arrow-text {
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        text-align: center;
+        margin: 0;
+      }
+
+      /* Responsive design */
+      @media (max-width: 768px) {
+        #map-title {
+          font-size: 16px;
+          padding: 12px 20px;
+          top: 15px;
+          left: 15px;
+          right: 15px;
+          transform: none;
+          width: calc(100vw - 30px);
+        }
+
+        .control-panel {
+          width: calc(100vw - 30px) !important;
+          left: 15px !important;
+          right: 15px !important;
+        }
+
+        #stats-panel {
+          top: 70px;
+        }
+
+        #filter-panel {
+          top: 280px;
+        }
+
+        .legend {
+          bottom: 15px;
+          right: 15px;
+          left: 15px;
+          width: calc(100vw - 30px);
+        }
+
+        .north-arrow {
+          bottom: 15px;
+          left: 15px;
+          width: 50px;
+          height: 70px;
+          padding: 8px;
+        }
+
+        .north-arrow-icon {
+          width: 20px;
+          height: 20px;
+        }
+
+        .north-arrow-text {
+          font-size: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Loading screen -->
+    <div id="loading-screen">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Loading Data Infrastruktur</div>
+      <div class="loading-subtext">Analisis Kerusakan Jalan...</div>
+    </div>
+
+    <!-- Main container -->
+    <div id="map-container">
+      <div id="map-title">
+        Peta Titik Lokasi Kerusakan Jalan di Kelurahan Terban
+      </div>
+      <div id="map"></div>
+
+      <!-- Right side panels -->
+      <div class="right-panels">
+        <!-- Filter panel -->
+        <div class="control-panel" id="filter-panel">
+          <div class="panel-header">Filter Tipe Kerusakan</div>
+          <div class="filter-item">
+            <input
+              type="checkbox"
+              class="filter-checkbox"
+              id="filter-d00"
+              checked
+            />
+            <label class="filter-label" for="filter-d00">
+              <div class="damage-indicator" style="background: #22c55e"></div>
+              Longitudinal Cracks
+            </label>
+          </div>
+          <div class="filter-item">
+            <input
+              type="checkbox"
+              class="filter-checkbox"
+              id="filter-d10"
+              checked
+            />
+            <label class="filter-label" for="filter-d10">
+              <div class="damage-indicator" style="background: #eab308"></div>
+              Transverse Cracks
+            </label>
+          </div>
+          <div class="filter-item">
+            <input
+              type="checkbox"
+              class="filter-checkbox"
+              id="filter-d20"
+              checked
+            />
+            <label class="filter-label" for="filter-d20">
+              <div class="damage-indicator" style="background: #f97316"></div>
+              Alligator Cracks
+            </label>
+          </div>
+          <div class="filter-item">
+            <input
+              type="checkbox"
+              class="filter-checkbox"
+              id="filter-d40"
+              checked
+            />
+            <label class="filter-label" for="filter-d40">
+              <div class="damage-indicator" style="background: #ef4444"></div>
+              Potholes
+            </label>
+          </div>
+        </div>
+
+        <!-- North Arrow -->
+        <div class="north-arrow">
+          <svg
+            class="north-arrow-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path d="M12 2L15 8H13V16H11V8H9L12 2Z" fill="#3b82f6" />
+            <path d="M12 22L9 16H11V8H13V16H15L12 22Z" fill="#94a3b8" />
+          </svg>
+          <p class="north-arrow-text">N</p>
+        </div>
+
+        <!-- Stats panel -->
+        <div class="control-panel" id="stats-panel">
+          <div class="panel-header">Statistik Kerusakan</div>
+          <div class="stat-item">
+            <span class="stat-label">Total Detections:</span>
+            <span class="stat-value" id="total-count">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Longitudinal Cracks:</span>
+            <span class="stat-value" id="d00-count">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Transverse Cracks:</span>
+            <span class="stat-value" id="d10-count">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Alligator Cracks:</span>
+            <span class="stat-value" id="d20-count">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Potholes:</span>
+            <span class="stat-value" id="d40-count">0</span>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+          <div class="panel-header">Legenda</div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #22c55e"></div>
+            <span>D00 - Longitudinal Crack</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #eab308"></div>
+            <span>D10 - Transverse Crack</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #f97316"></div>
+            <span>D20 - Alligator Crack</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #ef4444"></div>
+            <span>D40 - Pothole</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
+    <script>
+      // Global variables
+      let map;
+      let markers = [];
+      let stats = { total: 0, D00: 0, D10: 0, D20: 0, D40: 0 };
+      let originalCenter = [-7.7789, 110.3749]; // Store original center
+      let originalZoom = 16.5; // Store original zoom
+
+      // Initialize map with professional styling
+      function initMap() {
+        map = L.map("map", {
+          zoomControl: false,
+          attributionControl: false, // Remove attribution
+        }).setView(originalCenter, originalZoom);
+
+        // Professional basemaps
+        const openStreetMap = L.tileLayer(
+          "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+          {
+            maxZoom: 19,
+          }
+        );
+
+        const cartoPositron = L.tileLayer(
+          "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+          {
+            subdomains: "abcd",
+            maxZoom: 19,
+          }
+        );
+
+        const esriWorldImagery = L.tileLayer(
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          {
+            maxZoom: 19,
+          }
+        );
+
+        // Add default basemap
+        cartoPositron.addTo(map);
+
+        // Basemap control
+        const baseMaps = {
+          "Light Map": cartoPositron,
+          "Street Map": openStreetMap,
+          Satellite: esriWorldImagery,
+        };
+
+        L.control.layers(baseMaps, null, { position: "topleft" }).addTo(map);
+
+        // Custom zoom control
+        L.control.zoom({ position: "topleft" }).addTo(map);
+
+        // Scale control
+        L.control
+          .scale({
+            imperial: false,
+            position: "topleft",
+          })
+          .addTo(map);
+
+        // Add click event to map to reset center when clicking outside markers
+        map.on("click", function (e) {
+          // Check if click is not on a marker
+          map.setView(originalCenter, originalZoom);
+        });
+
+        // Update north arrow rotation when map rotates (if map supports rotation)
+        map.on("rotate", function (e) {
+          const northArrowIcon = document.querySelector(".north-arrow-icon");
+          if (northArrowIcon) {
+            northArrowIcon.style.transform = `rotate(${-map.getBearing()}deg)`;
+          }
+        });
+
+        // Load AOI shapefile
+        loadShapefile();
+      }
+
+      // Load shapefile with professional styling
+      function loadShapefile() {
+        if (typeof shp !== "undefined") {
+          // Load AOI boundary (Terban area)
+          shp("aoi/Terban.zip")
+            .then(function (geojson) {
+              L.geoJSON(geojson, {
+                style: {
+                  color: "#3b82f6",
+                  weight: 2,
+                  fillOpacity: 0.05,
+                  fillColor: "#3b82f6",
+                  dashArray: "8, 8",
+                },
+              }).addTo(map);
+            })
+            .catch((err) => {
+              console.log(
+                "AOI shapefile not found, continuing without boundary"
+              );
+            });
+
+          // Load road network (Jalan data)
+          shp("aoi/jln.zip")
+            .then(function (geojson) {
+              const roadsLayer = L.geoJSON(geojson, {
+                style: function (feature) {
+                  // Style roads based on properties or default style
+                  return {
+                    color: "#2563eb",
+                    weight: 2,
+                    opacity: 0.8,
+                    lineCap: "round",
+                    lineJoin: "round",
+                  };
+                },
+                onEachFeature: function (feature, layer) {
+                  // Add popup with road information if properties exist
+                  if (feature.properties) {
+                    let popupContent =
+                      "<div class='popup-title'>Informasi Jalan</div>";
+
+                    // Common road property names to check
+                    const roadProps = [
+                      "NAMA_JALAN",
+                      "STREET_NAM",
+                      "NAME",
+                      "REMARK",
+                      "JENIS_JALAN",
+                      "STATUS",
+                    ];
+
+                    roadProps.forEach((prop) => {
+                      if (feature.properties[prop]) {
+                        popupContent += `<div class="popup-info"><strong>${prop}:</strong> ${feature.properties[prop]}</div>`;
+                      }
+                    });
+
+                    layer.bindPopup(popupContent);
+                  }
+                },
+              }).addTo(map);
+            })
+            .catch((err) => {
+              console.log(
+                "Road shapefile not found, continuing without road network"
+              );
+            });
+        }
+      }
+
+      // Professional color mapping
+      function getColor(type) {
+        const colors = {
+          D00: "#22c55e", // Green - Low severity
+          D10: "#eab308", // Yellow - Moderate severity
+          D20: "#f97316", // Orange - High severity
+          D40: "#ef4444", // Red - Critical severity
+        };
+        return colors[type] || "#94a3b8";
+      }
+
+      // Create professional markers
+      function createEnhancedMarker(lat, lon, data) {
+        const color = getColor(data.damageSummary[0]);
+
+        // Create clean, professional marker
+        const marker = L.circleMarker([lat, lon], {
+          radius: 8,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 0.9,
+        }).addTo(map);
+
+        // Professional popup content
+        const popupContent = `
+            <div style="max-width: 300px;">
+                <div class="popup-title">${data.imageName}</div>
+                <img src="${
+                  data.imagePath
+                }" alt="Infrastructure Analysis" class="popup-image" />
+                <div class="popup-info">
+                    <strong>Total Damage Detected:</strong> <span class="damage-type">${
+                      data.totalDetections
+                    }</span>
+                </div>
+                <div class="popup-info">
+                    <strong>Damage Classification:</strong> <span class="damage-type">${data.damageSummary.join(
+                      ", "
+                    )}</span>
+                </div>
+                <div class="popup-info">
+                    <strong>GPS Coordinates:</strong> ${lat.toFixed(
+                      6
+                    )}, ${lon.toFixed(6)}
+                </div>
+            </div>
+        `;
+
+        marker.bindPopup(popupContent);
+
+        // Add click event to marker to center map on it
+        marker.on("click", function (e) {
+          // Stop event propagation to prevent map click
+          L.DomEvent.stopPropagation(e);
+          // Center map on this marker with a slight zoom in
+          map.setView([lat, lon], Math.max(map.getZoom(), 17));
+        });
+
+        // Store marker data for filtering
+        marker.damageTypes = data.damageSummary;
+        markers.push(marker);
+
+        return marker;
+      }
+
+      // Update statistics display
+      function updateStats() {
+        document.getElementById("total-count").textContent = stats.total;
+        document.getElementById("d00-count").textContent = stats.D00;
+        document.getElementById("d10-count").textContent = stats.D10;
+        document.getElementById("d20-count").textContent = stats.D20;
+        document.getElementById("d40-count").textContent = stats.D40;
+      }
+
+      // Load and parse summary data
+      async function loadSummary() {
+        try {
+          const response = await fetch(
+            "marker/ANALYSIS_SUMMARY_20250911_134529.txt"
+          );
+          if (!response.ok) throw new Error("Summary file not found");
+
+          const text = await response.text();
+          const lines = text.split("\n");
+          let currentImage = null;
+          let processedCount = 0;
+
+          for (let line of lines) {
+            line = line.trim();
+
+            if (line.startsWith("##")) {
+              currentImage =
+                line.replace("##", "").replace(".jpg", "").trim() + ".jpg";
+            } else if (line.startsWith("GPS_COORDINATES")) {
+              const baseName = currentImage.replace(".jpg", "");
+              const labelPath = `marker/detections/${baseName}_detections.txt`;
+              const imagePath = `marker/images/${baseName}_analyzed.jpg`;
+
+              try {
+                const labelResponse = await fetch(labelPath);
+                const labelContent = await labelResponse.text();
+                const labelLines = labelContent.split("\n");
+
+                let imageName = null;
+                let totalDetections = null;
+                let damageSummary = [];
+
+                labelLines.forEach((l) => {
+                  l = l.trim();
+                  if (l.startsWith("# Image:")) {
+                    imageName = l.split(":")[1].trim();
+                  } else if (l.startsWith("# Total Detections:")) {
+                    totalDetections = l.split(":")[1].trim();
+                  } else if (/^(D00|D10|D20|D40):/.test(l)) {
+                    const type = l.split(":")[0].trim();
+                    if (!damageSummary.includes(type)) {
+                      damageSummary.push(type);
+                      stats[type]++;
+                    }
+                  }
+                });
+
+                const latLine = labelLines.find((l) =>
+                  l.startsWith("GPS_LATITUDE")
+                );
+                const lonLine = labelLines.find((l) =>
+                  l.startsWith("GPS_LONGITUDE")
+                );
+
+                if (latLine && lonLine) {
+                  const lat = parseFloat(latLine.split(":")[1].trim());
+                  const lon = parseFloat(lonLine.split(":")[1].trim());
+
+                  if (!isNaN(lat) && !isNaN(lon)) {
+                    const markerData = {
+                      imageName,
+                      totalDetections,
+                      damageSummary,
+                      imagePath,
+                    };
+
+                    createEnhancedMarker(lat, lon, markerData);
+                    stats.total++;
+                    processedCount++;
+                  }
+                }
+              } catch (err) {
+                console.warn(`Could not load detection data for ${baseName}`);
+              }
+            }
+          }
+
+          updateStats();
+
+          // Show message if no data loaded
+          if (processedCount === 0) {
+            showNoDataMessage();
+          }
+        } catch (error) {
+          console.error("Error loading summary:", error);
+          showNoDataMessage();
+        }
+      }
+
+      // Show no data message
+      function showNoDataMessage() {
+        const popup = L.popup()
+          .setLatLng(originalCenter)
+          .setContent(
+            `
+                <div style="text-align: center; color: #475569; font-family: 'Inter', sans-serif;">
+                    <h3 style="color: #1e293b; margin-bottom: 8px;">Demo Mode</h3>
+                    <p>No infrastructure damage data found.<br>System ready for data integration.</p>
+                </div>
+            `
+          )
+          .openOn(map);
+      }
+
+      // Filter functionality
+      function setupFilters() {
+        const filterCheckboxes = document.querySelectorAll(".filter-checkbox");
+
+        filterCheckboxes.forEach((checkbox) => {
+          checkbox.addEventListener("change", function () {
+            markers.forEach((marker) => {
+              const shouldShow = marker.damageTypes.some((type) => {
+                const filterElement = document.getElementById(
+                  `filter-${type.toLowerCase()}`
+                );
+                return filterElement && filterElement.checked;
+              });
+
+              if (shouldShow) {
+                marker.addTo(map);
+              } else {
+                map.removeLayer(marker);
+              }
+            });
+          });
+        });
+      }
+
+      // Hide loading screen
+      function hideLoadingScreen() {
+        const loadingScreen = document.getElementById("loading-screen");
+        loadingScreen.style.opacity = "0";
+        loadingScreen.style.transition = "opacity 0.5s ease";
+        setTimeout(() => {
+          loadingScreen.style.display = "none";
+        }, 500);
+      }
+
+      // Initialize everything
+      document.addEventListener("DOMContentLoaded", function () {
+        // Initialize map
+        initMap();
+
+        // Setup filters
+        setupFilters();
+
+        // Load data
+        loadSummary().finally(() => {
+          // Hide loading screen after data loads
+          setTimeout(hideLoadingScreen, 1500);
+        });
+      });
+    </script>
+  </body>
+</html>

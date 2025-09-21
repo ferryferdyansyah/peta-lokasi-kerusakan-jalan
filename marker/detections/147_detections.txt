@@ -1,0 +1,17 @@
+# Road Damage Detection Results
+# Image: 147.jpg
+# Analysis Date: 2025-09-11 13:45:30
+# Total Detections: 1
+
+# GPS COORDINATES
+GPS_LATITUDE: -7.777225
+GPS_LONGITUDE: 110.371961
+GPS_ALTITUDE: N/A
+GPS_TIMESTAMP: N/A
+
+# DETECTION DETAILS
+# Format: class_name confidence x1 y1 x2 y2 center_x center_y
+D20 0.859527 6.6 247.0 635.2 639.8 320.9 443.4
+
+# DAMAGE SUMMARY
+D20: 1
